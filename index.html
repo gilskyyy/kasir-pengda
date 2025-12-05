@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kasir PENGDA</title>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        padding: 20px;
+      }
+
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+      }
+
+      header {
+        background: white;
+        padding: 20px;
+        border-radius: 10px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        margin-bottom: 20px;
+        text-align: center;
+      }
+
+      header h1 {
+        color: #667eea;
+        font-size: 2rem;
+      }
+
+      .main-content {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+      }
+
+      @media (max-width: 768px) {
+        .main-content {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .card {
+        background: white;
+        padding: 25px;
+        border-radius: 10px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      }
+
+      .card h2 {
+        color: #333;
+        margin-bottom: 20px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid #667eea;
+      }
+
+      .form-group {
+        margin-bottom: 20px;
+      }
+
+      .form-group label {
+        display: block;
+        margin-bottom: 8px;
+        color: #555;
+        font-weight: 600;
+      }
+
+      .form-group input,
+      .form-group select {
+        width: 100%;
+        padding: 12px;
+        border: 2px solid #e0e0e0;
+        border-radius: 5px;
+        font-size: 1rem;
+        transition: border-color 0.3s;
+      }
+
+      .form-group input:focus,
+      .form-group select:focus {
+        outline: none;
+        border-color: #667eea;
+      }
+
+      .btn {
+        width: 100%;
+        padding: 14px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        border-radius: 5px;
+        font-size: 1.1rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: transform 0.2s, box-shadow 0.2s;
+        margin-top: 10px;
+      }
+
+      .btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 12px rgba(102, 126, 234, 0.4);
+      }
+
+      .btn:active {
+        transform: translateY(0);
+      }
+
+      .btn-secondary {
+        background: #6c757d;
+      }
+
+      .btn-success {
+        background: #28a745;
+      }
+
+      .btn-danger {
+        background: #dc3545;
+      }
+
+      .btn-secondary:hover {
+        box-shadow: 0 6px 12px rgba(108, 117, 125, 0.4);
+      }
+
+      .btn-success:hover {
+        box-shadow: 0 6px 12px rgba(40, 167, 69, 0.4);
+      }
+
+      .status {
+        margin-top: 15px;
+        padding: 12px;
+        border-radius: 5px;
+        text-align: center;
+        font-weight: 500;
+      }
+
+      .status.success {
+        background: #d4edda;
+        color: #155724;
+        border: 1px solid #c3e6cb;
+      }
+
+      .status.error {
+        background: #f8d7da;
+        color: #721c24;
+        border: 1px solid #f5c6cb;
+      }
+
+      .status.info {
+        background: #d1ecf1;
+        color: #0c5460;
+        border: 1px solid #bee5eb;
+      }
+
+      .transactions {
+        max-height: 500px;
+        overflow-y: auto;
+      }
+
+      .transaction-item {
+        padding: 15px;
+        background: #f8f9fa;
+        border-radius: 5px;
+        margin-bottom: 10px;
+        border-left: 4px solid #667eea;
+      }
+
+      .transaction-item h3 {
+        color: #333;
+        margin-bottom: 8px;
+      }
+
+      .transaction-item p {
+        color: #666;
+        margin: 4px 0;
+        font-size: 0.9rem;
+      }
+
+      .transaction-item .badge {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 15px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        margin-top: 8px;
+      }
+
+      .badge.tunai {
+        background: #28a745;
+        color: white;
+      }
+
+      .badge.qris {
+        background: #007bff;
+        color: white;
+      }
+
+      .empty-state {
+        text-align: center;
+        padding: 40px;
+        color: #999;
+      }
+
+      .empty-state::before {
+        content: "📋";
+        font-size: 3rem;
+        display: block;
+        margin-bottom: 10px;
+      }
+
+      .loading {
+        display: inline-block;
+        width: 20px;
+        height: 20px;
+        border: 3px solid rgba(255, 255, 255, 0.3);
+        border-radius: 50%;
+        border-top-color: #fff;
+        animation: spin 1s ease-in-out infinite;
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      .file-input-wrapper {
+        position: relative;
+        overflow: hidden;
+        display: inline-block;
+        width: 100%;
+      }
+
+      .file-input-wrapper input[type="file"] {
+        position: absolute;
+        left: -9999px;
+      }
+
+      .stats {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-bottom: 20px;
+      }
+
+      .stat-box {
+        background: #f8f9fa;
+        padding: 15px;
+        border-radius: 5px;
+        text-align: center;
+      }
+
+      .stat-box h3 {
+        font-size: 1.5rem;
+        color: #667eea;
+        margin-bottom: 5px;
+      }
+
+      .stat-box p {
+        color: #666;
+        font-size: 0.9rem;
+      }
+
+      .drag-drop-area {
+        border: 3px dashed #667eea;
+        border-radius: 10px;
+        padding: 30px;
+        text-align: center;
+        background: #f8f9fa;
+        transition: all 0.3s;
+        margin-bottom: 15px;
+        cursor: pointer;
+      }
+
+      .drag-drop-area:hover {
+        background: #e9ecef;
+        border-color: #764ba2;
+      }
+
+      .drag-drop-area.dragover {
+        background: #e7f3ff;
+        border-color: #007bff;
+        transform: scale(1.02);
+      }
+
+      .drag-drop-area p {
+        color: #667eea;
+        font-weight: 600;
+        margin: 10px 0;
+      }
+
+      .drag-drop-area small {
+        color: #999;
+        font-size: 0.85rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <h1>💰 Kasir PENGDA</h1>
+        <p>Sistem Kasir Digital - 100% Client-Side</p>
+      </header>
+
+      <div class="main-content">
+        <!-- Form Input -->
+        <div class="card">
+          <h2>📝 Input Transaksi</h2>
+
+          <form id="kasirForm">
+            <div class="form-group">
+              <label for="namaBarang">Nama Barang *</label>
+              <input
+                type="text"
+                id="namaBarang"
+                name="namaBarang"
+                required
+                placeholder="Masukkan nama barang"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="jumlah">Jumlah *</label>
+              <input
+                type="number"
+                id="jumlah"
+                name="jumlah"
+                min="1"
+                required
+                placeholder="0"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="harga">Harga Satuan *</label>
+              <input
+                type="number"
+                id="harga"
+                name="harga"
+                min="0"
+                step="0.01"
+                required
+                placeholder="0"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="pembayaran">Metode Pembayaran *</label>
+              <select id="pembayaran" name="pembayaran" required>
+                <option value="">Pilih metode pembayaran</option>
+                <option value="Tunai">💵 Tunai</option>
+                <option value="QRIS">📱 QRIS</option>
+              </select>
+            </div>
+
+            <button type="submit" class="btn" id="submitBtn">
+              💾 Simpan Transaksi
+            </button>
+          </form>
+
+          <div id="status"></div>
+
+          <div
+            style="
+              margin-top: 20px;
+              padding-top: 20px;
+              border-top: 2px solid #e0e0e0;
+            "
+          >
+            <h3 style="margin-bottom: 15px; font-size: 1rem">
+              📁 Import/Export Excel
+            </h3>
+
+            <div
+              class="drag-drop-area"
+              id="dragDropArea"
+              onclick="document.getElementById('fileInput').click()"
+            >
+              <p>📤 Drag & Drop file Excel di sini</p>
+              <small>atau klik untuk memilih file</small>
+            </div>
+
+            <input
+              type="file"
+              id="fileInput"
+              accept=".xlsx,.xls"
+              onchange="importFromExcel(event)"
+              style="display: none"
+            />
+
+            <button
+              type="button"
+              class="btn btn-success"
+              onclick="exportToExcel()"
+            >
+              📥 Download Excel
+            </button>
+            <button
+              type="button"
+              class="btn btn-danger"
+              onclick="clearAllData()"
+            >
+              🗑️ Hapus Semua Data
+            </button>
+          </div>
+        </div>
+
+        <!-- Riwayat Transaksi -->
+        <div class="card">
+          <h2>📊 Riwayat Transaksi</h2>
+
+          <div class="stats">
+            <div class="stat-box">
+              <h3 id="totalTransaksi">0</h3>
+              <p>Total Transaksi</p>
+            </div>
+            <div class="stat-box">
+              <h3 id="totalPendapatan">Rp 0</h3>
+              <p>Total Pendapatan</p>
+            </div>
+          </div>
+
+          <button class="btn btn-secondary" onclick="loadTransactions()">
+            🔄 Refresh Data
+          </button>
+          <div id="transactions" class="transactions">
+            <div class="empty-state">Belum ada transaksi</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const STORAGE_KEY = "kasir_pengda_data";
+
+      // Format currency
+      function formatCurrency(amount) {
+        return new Intl.NumberFormat("id-ID", {
+          style: "currency",
+          currency: "IDR",
+        }).format(amount);
+      }
+
+      // Get transactions from localStorage
+      function getTransactions() {
+        const data = localStorage.getItem(STORAGE_KEY);
+        return data ? JSON.parse(data) : [];
+      }
+
+      // Save transactions to localStorage
+      function saveTransactions(transactions) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
+      }
+
+      // Show status message
+      function showStatus(message, type = "info") {
+        const statusEl = document.getElementById("status");
+        statusEl.textContent = message;
+        statusEl.className = `status ${type}`;
+        setTimeout(() => {
+          if (type === "success") {
+            statusEl.textContent = "";
+            statusEl.className = "";
+          }
+        }, 3000);
+      }
+
+      // Calculate and display stats
+      function updateStats() {
+        const transactions = getTransactions();
+        const totalTransaksi = transactions.length;
+        const totalPendapatan = transactions.reduce(
+          (sum, t) => sum + (parseFloat(t.total) || 0),
+          0
+        );
+
+        document.getElementById("totalTransaksi").textContent = totalTransaksi;
+        document.getElementById("totalPendapatan").textContent =
+          formatCurrency(totalPendapatan);
+      }
+
+      // Handle form submission
+      document.getElementById("kasirForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+
+        const form = e.target;
+        const submitBtn = document.getElementById("submitBtn");
+        const originalText = submitBtn.innerHTML;
+
+        // Get form values
+        const namaBarang = form.namaBarang.value.trim();
+        const jumlah = parseInt(form.jumlah.value);
+        const harga = parseFloat(form.harga.value);
+        const pembayaran = form.pembayaran.value;
+
+        if (!namaBarang || !jumlah || !harga || !pembayaran) {
+          showStatus("Mohon lengkapi semua field!", "error");
+          return;
+        }
+
+        // Calculate total
+        const total = jumlah * harga;
+
+        // Disable button and show loading
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<span class="loading"></span> Menyimpan...';
+
+        try {
+          // Get existing transactions
+          const transactions = getTransactions();
+
+          // Add new transaction
+          const now = new Date().toLocaleString("id-ID", {
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+          });
+
+          const newTransaction = {
+            nama: namaBarang,
+            jumlah: jumlah,
+            harga: harga,
+            total: total,
+            pembayaran: pembayaran,
+            tanggal: now,
+          };
+
+          transactions.push(newTransaction);
+          saveTransactions(transactions);
+
+          showStatus("✅ Transaksi berhasil disimpan!", "success");
+          form.reset();
+
+          // Reload transactions and stats
+          loadTransactions();
+          updateStats();
+        } catch (error) {
+          console.error("Error:", error);
+          showStatus(`❌ Error: ${error.message}`, "error");
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = originalText;
+        }
+      });
+
+      // Load transactions from localStorage
+      function loadTransactions() {
+        const transactionsEl = document.getElementById("transactions");
+        const transactions = getTransactions();
+
+        if (transactions.length === 0) {
+          transactionsEl.innerHTML =
+            '<div class="empty-state">Belum ada transaksi</div>';
+          updateStats();
+          return;
+        }
+
+        // Display transactions (newest first)
+        const reversed = [...transactions].reverse();
+        transactionsEl.innerHTML = reversed
+          .map(
+            (t) => `
+        <div class="transaction-item">
+          <h3>${t.nama || "N/A"}</h3>
+          <p><strong>Jumlah:</strong> ${t.jumlah || 0} pcs</p>
+          <p><strong>Harga Satuan:</strong> ${formatCurrency(t.harga || 0)}</p>
+          <p><strong>Total:</strong> ${formatCurrency(t.total || 0)}</p>
+          <span class="badge ${(t.pembayaran || "").toLowerCase()}">
+            ${t.pembayaran || "N/A"}
+          </span>
+          ${
+            t.tanggal
+              ? `<p style="margin-top: 8px; font-size: 0.8rem; color: #999;">${t.tanggal}</p>`
+              : ""
+          }
+        </div>
+      `
+          )
+          .join("");
+
+        updateStats();
+      }
+
+      // Export to Excel
+      function exportToExcel() {
+        try {
+          const transactions = getTransactions();
+
+          if (transactions.length === 0) {
+            showStatus("Tidak ada data untuk di-export!", "error");
+            return;
+          }
+
+          // Prepare data with headers
+          const headers = [
+            [
+              "Nama Barang",
+              "Jumlah",
+              "Harga Satuan",
+              "Total",
+              "Pembayaran",
+              "Tanggal",
+            ],
+          ];
+          const data = transactions.map((t) => [
+            t.nama || "",
+            t.jumlah || 0,
+            t.harga || 0,
+            t.total || 0,
+            t.pembayaran || "",
+            t.tanggal || "",
+          ]);
+
+          const allData = [...headers, ...data];
+
+          // Create workbook
+          const wb = XLSX.utils.book_new();
+          const ws = XLSX.utils.aoa_to_sheet(allData);
+          XLSX.utils.book_append_sheet(wb, ws, "Data");
+
+          // Download
+          const fileName = `Penjualan PENGDA - ${
+            new Date().toISOString().split("T")[0]
+          }.xlsx`;
+          XLSX.writeFile(wb, fileName);
+
+          showStatus("✅ Excel berhasil di-download!", "success");
+        } catch (error) {
+          console.error("Error exporting:", error);
+          showStatus(`❌ Error: ${error.message}`, "error");
+        }
+      }
+
+      // Handle file from drag drop or file input
+      function handleExcelFile(file) {
+        if (!file) return;
+
+        // Check file type
+        const validTypes = [
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          "application/vnd.ms-excel",
+        ];
+        const validExtensions = [".xlsx", ".xls"];
+        const fileName = file.name.toLowerCase();
+
+        if (
+          !validTypes.includes(file.type) &&
+          !validExtensions.some((ext) => fileName.endsWith(ext))
+        ) {
+          showStatus("File harus berupa Excel (.xlsx atau .xls)!", "error");
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          try {
+            const data = new Uint8Array(e.target.result);
+            const workbook = XLSX.read(data, { type: "array" });
+
+            // Get first sheet
+            const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+            const jsonData = XLSX.utils.sheet_to_json(firstSheet, {
+              header: 1,
+            });
+
+            if (jsonData.length < 2) {
+              showStatus("File Excel kosong atau format tidak valid!", "error");
+              return;
+            }
+
+            // Skip header row
+            const rows = jsonData.slice(1);
+            const transactions = getTransactions();
+
+            // Convert rows to transaction objects
+            const newTransactions = rows
+              .map((row) => {
+                return {
+                  nama: row[0] || "",
+                  jumlah: parseInt(row[1]) || 0,
+                  harga: parseFloat(row[2]) || 0,
+                  total:
+                    parseFloat(row[3]) ||
+                    parseInt(row[1]) * parseFloat(row[2]) ||
+                    0,
+                  pembayaran: row[4] || "",
+                  tanggal: row[5] || new Date().toLocaleString("id-ID"),
+                };
+              })
+              .filter((t) => t.nama); // Filter empty rows
+
+            // Merge with existing data
+            const merged = [...transactions, ...newTransactions];
+            saveTransactions(merged);
+
+            showStatus(
+              `✅ Berhasil mengimpor ${newTransactions.length} transaksi!`,
+              "success"
+            );
+            loadTransactions();
+            updateStats();
+
+            // Reset file input
+            event.target.value = "";
+          } catch (error) {
+            console.error("Error importing:", error);
+            showStatus(`❌ Error: ${error.message}`, "error");
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      }
+
+      // Clear all data
+      function clearAllData() {
+        if (
+          confirm(
+            "Apakah Anda yakin ingin menghapus semua data? Tindakan ini tidak dapat dibatalkan!"
+          )
+        ) {
+          localStorage.removeItem(STORAGE_KEY);
+          showStatus("✅ Semua data telah dihapus!", "success");
+          loadTransactions();
+          updateStats();
+        }
+      }
+
+      // Load transactions on page load
+      window.addEventListener("DOMContentLoaded", () => {
+        loadTransactions();
+        updateStats();
+      });
+    </script>
+  </body>
+</html>
